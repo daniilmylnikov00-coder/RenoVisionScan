@@ -39,6 +39,7 @@ struct RoomCaptureRepresentable: UIViewRepresentable {
     }
 
     // RoomCaptureViewDelegate наследует NSCoding, поэтому нужны две заглушки.
+   @objc(RenoVisionRoomCaptureCoordinator)
     final class Coordinator: NSObject, RoomCaptureViewDelegate {
         let onFinished: (CapturedRoom) -> Void
         let onError: (String) -> Void
