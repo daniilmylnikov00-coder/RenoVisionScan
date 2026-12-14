@@ -1,0 +1,58 @@
+name: Build iOS (unsigned IPA)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Версии инструментов
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Установить XcodeGen
+        run: brew install xcodegen
+
+      - name: Сгенерировать Xcode-проект
+        run: xcodegen generate
+
+      - name: Сборка (без подписи)
+        shell: bash
+        run: |
+          xcodebuild \
+            -project RenoVisionScan.xcodeproj \
+            -scheme RenoVisionScan \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            | tee build.log
+
+      - name: Упаковать IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/RenoVisionScan.app Payload/
+          zip -r RenoVisionScan.ipa Payload
+
+      - name: Сохранить IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: RenoVisionScan-ipa
+          path: RenoVisionScan.ipa
+
+      - name: Сохранить лог сборки (даже при ошибке)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
