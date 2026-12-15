@@ -118,7 +118,7 @@ struct EmptyState: View {
             Text("Сканов пока нет")
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(Color.white)
-            Text("Нажмите «Записать комнату» и обойдите помещение с телефоном. Через пару минут комната будет готова для очков.")
+            Text("Нажмите «Записать комнату» и обойдите помещение с телефоном. Нужна вся квартира? После каждой комнаты нажимайте «Записать ещё».")
                 .font(.subheadline)
                 .foregroundStyle(RV.dim)
                 .multilineTextAlignment(.center)
@@ -151,6 +151,9 @@ struct ProjectCard: View {
                         .lineLimit(1)
                 }
                 HStack(spacing: 8) {
+                    if let r = project.rooms, r.count > 1 {
+                        Chip(icon: "house.fill", text: "Комнат: \(r.count)")
+                    }
                     if let s = project.stats {
                         Chip(icon: "square.dashed", text: String(format: "%.1f м²", s.floorAreaM2))
                     }
@@ -196,7 +199,8 @@ struct ResultView: View {
         ScrollView {
             VStack(spacing: 16) {
                 headerCard(project)
-                if let s = project.stats { statsSection(s) }
+                if let s = project.stats { statsSection(s, total: (project.rooms?.count ?? 0) > 1) }
+                if let rooms = project.rooms, rooms.count > 1 { roomsCard(rooms) }
                 qrCard(project)
                 actions(project)
             }
@@ -226,8 +230,40 @@ struct ResultView: View {
         .rvCard()
     }
 
-    private func statsSection(_ s: RoomStats) -> some View {
-        VStack(spacing: 12) {
+    private func roomsCard(_ rooms: [RoomInfo]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Комнаты")
+                .font(.headline)
+                .foregroundStyle(Color.white)
+            ForEach(rooms) { room in
+                HStack(spacing: 12) {
+                    Image(systemName: "house.fill")
+                        .foregroundStyle(RV.teal)
+                        .frame(width: 24)
+                    Text(room.name)
+                        .foregroundStyle(Color.white)
+                    Spacer()
+                    Text(String(format: "%.1f м²", room.stats.floorAreaM2))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(RV.dim)
+                }
+                if room.id != rooms.last?.id {
+                    Divider().overlay(RV.stroke)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .rvCard()
+    }
+
+    private func statsSection(_ s: RoomStats, total: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if total {
+                Text("Всего по квартире")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(RV.dim)
+                    .textCase(.uppercase)
+            }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)],
                       spacing: 12) {
                 StatTile(icon: "square.dashed", value: String(format: "%.1f", s.floorAreaM2),
@@ -237,7 +273,7 @@ struct ResultView: View {
                 StatTile(icon: "ruler", value: String(format: "%.1f", s.perimeterM),
                          unit: "м", label: "Периметр")
                 StatTile(icon: "arrow.up.and.down", value: String(format: "%.2f", s.ceilingHeightM),
-                         unit: "м", label: "Высота потолка")
+                         unit: "м", label: total ? "Средняя высота потолка" : "Высота потолка")
             }
             HStack(spacing: 8) {
                 Chip(icon: "square.split.2x2", text: "Стен: \(s.wallCount)")
@@ -306,9 +342,7 @@ struct ResultView: View {
     // MARK: Логика (без изменений по смыслу)
 
     private func shareItems(_ p: Project) -> [URL] {
-        var items = [store.roomJSONURL(p)]
-        if FileManager.default.fileExists(atPath: store.usdzURL(p).path) { items.append(store.usdzURL(p)) }
-        return items
+        [store.roomJSONURL(p)] + store.usdzURLs(p)
     }
 
     @MainActor
