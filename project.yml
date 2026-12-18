@@ -9,6 +9,7 @@ targets:
     platform: iOS
     sources:
       - RenoVisionScan
+      - Assets.xcassets
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ru.renovision.scan
