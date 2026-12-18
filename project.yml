@@ -16,7 +16,7 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         CODE_SIGN_STYLE: Automatic
         GENERATE_INFOPLIST_FILE: YES
-        ASSETCATALOG_COMPILER_APPICON_NAME: 123.png
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon.png
         INFOPLIST_KEY_CFBundleDisplayName: "RenoVision Scan"
         INFOPLIST_KEY_NSCameraUsageDescription: "Камера нужна, чтобы отсканировать комнату (стены, пол, потолок, двери и окна)."
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
